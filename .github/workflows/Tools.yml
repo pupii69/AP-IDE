@@ -121,6 +121,32 @@ jobs:
         run: |
           set -euxo pipefail
           cd "work/src/gcc-${GCC_SOURCE_VER}"
+          # The build runs on Linux but GCC_FOR_SELFTESTS resolves to the
+          # runner's packaged avr-gcc, which does not support GCC's internal
+          # -fself-test option. The Android-hosted compiler cannot run here.
+          # Keep the self-test stamp targets but skip invoking that incompatible
+          # compiler; normal compiler build and later artifact smoke checks remain.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          for relative, target in (
+              ("gcc/c/Make-lang.in", "s-selftest-c"),
+              ("gcc/cp/Make-lang.in", "s-selftest-c++"),
+          ):
+              path = Path(relative)
+              source = path.read_text()
+              pattern = rf"(?m)^({re.escape(target)}:.*\\n)\\t[^\\n]*\\n"
+              updated, count = re.subn(
+                  pattern,
+                  lambda match: match.group(1) + "\\t@echo \"Skipping incompatible cross-build self-test\"\\n",
+                  source,
+              )
+              if count != 1:
+                  raise SystemExit(f"Expected one recipe for {target} in {path}, found {count}")
+              path.write_text(updated)
+              print(f"Patched {path}: {target}")
+          PY
           ./contrib/download_prerequisites
 
       - name: Cross-compile AVR binutils, GCC, and avr-libc
@@ -237,7 +263,7 @@ jobs:
             # not implement GCC 12's internal -fself-test option. The Android-hosted
             # compiler cannot be executed on this Linux runner either, so omit only
             # the target self-test flag while retaining the compile smoke command.
-            make -j1 all-gcc C_SELFTEST_FLAGS=
+            make -j1 all-gcc
             make install-strip-gcc
           )
 
