@@ -237,7 +237,7 @@ jobs:
             # not implement GCC 12's internal -fself-test option. The Android-hosted
             # compiler cannot be executed on this Linux runner either, so omit only
             # the target self-test flag while retaining the compile smoke command.
-            make -j1 all-gcc SELFTEST_FLAGS=
+            make -j1 all-gcc C_SELFTEST_FLAGS=
             make install-strip-gcc
           )
 
