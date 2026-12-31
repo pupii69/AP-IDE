@@ -19,7 +19,7 @@ on:
     branches:
       - main
     paths:
-      - '.github/workflows/build-android-avr-tools.yml'
+      - '.github/workflows/Tools.yml'
     tags:
       - 'android-avr-tools-*'
 
@@ -178,6 +178,11 @@ jobs:
             RANLIB="$NDK_RANLIB" \
             NM="$NDK_BIN/llvm-nm" \
             STRIP="$NDK_STRIP" \
+            # NDK clang defaults to non-PIE compilation for GCC host objects in this
+            # configuration. The GCC host executables are linked as PIE, so compile
+            # every host object as PIC to avoid R_AARCH64_ABS64 relocations at link time.
+            CFLAGS="-fPIC" \
+            CXXFLAGS="-fPIC" \
             LDFLAGS="-Wl,--no-relax -pie" \
             CC_FOR_BUILD=gcc \
             CXX_FOR_BUILD=g++ \
