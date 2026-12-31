@@ -233,7 +233,11 @@ jobs:
                 --with-boot-ldflags="-static-libstdc++ -static-libgcc -Wl,--no-relax -pie"
             # Serial compilation avoids reusing partially generated objects if
             # a cross-compiled host utility fails; it also makes failures reproducible.
-            make -j1 all-gcc
+            # The runner's packaged avr-gcc is used as GCC_FOR_TARGET here; it does
+            # not implement GCC 12's internal -fself-test option. The Android-hosted
+            # compiler cannot be executed on this Linux runner either, so omit only
+            # the target self-test flag while retaining the compile smoke command.
+            make -j1 all-gcc SELFTEST_FLAGS=
             make install-strip-gcc
           )
 
