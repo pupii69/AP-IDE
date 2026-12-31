@@ -136,10 +136,10 @@ jobs:
           ):
               path = Path(relative)
               source = path.read_text()
-              pattern = rf"(?m)^({re.escape(target)}:.*\\n)\\t[^\\n]*\\n"
+              pattern = rf"(?m)^({re.escape(target)}:.*\n)\t[^\n]*\n"
               updated, count = re.subn(
                   pattern,
-                  lambda match: match.group(1) + "\\t@echo \"Skipping incompatible cross-build self-test\"\\n",
+                  lambda match: match.group(1) + "\t@echo \"Skipping incompatible cross-build self-test\"\n",
                   source,
               )
               if count != 1:
