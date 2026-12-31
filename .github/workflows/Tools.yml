@@ -130,6 +130,28 @@ jobs:
           mkdir -p work/src work/build-binutils work/build-gcc work/build-libc work/avr-gcc-root dist
           PREFIX="$PWD/work/avr-gcc-root"
 
+          # GCC's bundled GMP/libtool invokes binutils by the configured host
+          # prefix (aarch64-linux-android-ar), while the NDK ships LLVM tools
+          # (llvm-ar, llvm-ranlib, etc.). Provide the expected cross-prefixed
+          # names without modifying the NDK installation.
+          ANDROID_BINUTILS="$PWD/work/android-binutils"
+          mkdir -p "$ANDROID_BINUTILS"
+          for tool in ar ranlib nm strip objcopy objdump readelf size; do
+            case "$tool" in
+              ar)       ndk_tool="$NDK_AR" ;;
+              ranlib)   ndk_tool="$NDK_RANLIB" ;;
+              nm)       ndk_tool="$NDK_BIN/llvm-nm" ;;
+              strip)    ndk_tool="$NDK_STRIP" ;;
+              objcopy)  ndk_tool="$NDK_BIN/llvm-objcopy" ;;
+              objdump)  ndk_tool="$NDK_BIN/llvm-objdump" ;;
+              readelf)  ndk_tool="$NDK_BIN/llvm-readelf" ;;
+              size)     ndk_tool="$NDK_BIN/llvm-size" ;;
+            esac
+            test -x "$ndk_tool"
+            ln -sf "$ndk_tool" "$ANDROID_BINUTILS/${NDK_HOST}-$tool"
+          done
+          export PATH="$ANDROID_BINUTILS:$NDK_BIN:$PATH"
+
           # Build the Android-hosted AVR binutils. Keep host build helpers on
           # Ubuntu's native compiler; only the target tools use the NDK compiler.
           (
